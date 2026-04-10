@@ -1,0 +1,17 @@
+FINAL TEST EVALUATION REPORT
+========================================
+dataset: Offroad_Segmentation_testImages
+Mean IoU (mIoU): 0.1637
+Pixel Accuracy:  0.4717
+----------------------------------------
+Per-Class IoU:
+  Trees          : 0.0000
+  Lush Bushes    : 0.0008
+  Dry Grass      : 0.0218
+  Dry Bushes     : 0.0443
+  Ground Clutter : 0.0000
+  Flowers        : 0.0000
+  Logs           : 0.0000
+  Rocks          : 0.1100
+  Landscape      : 0.5096
+  Sky            : 0.9502

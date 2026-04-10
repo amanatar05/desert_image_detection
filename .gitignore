@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+Offroad_Segmentation_Training_Dataset/
+Offroad_Segmentation_testImages/
+predictions/

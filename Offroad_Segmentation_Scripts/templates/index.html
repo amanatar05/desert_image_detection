@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offroad Segmentation AI | Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard">
+        <header>
+            <h1 class="gradient-text">Offroad Segmentation AI</h1>
+            <p class="subtitle">High-Precision Semantic Mapping for Desert Autonomy</p>
+        </header>
+
+        <section class="upload-container">
+            <div id="drop-zone" class="drop-zone">
+                <div class="icon">📤</div>
+                <p>Select Offroad <strong>Image</strong> <span>(Required)</span></p>
+                <input type="file" id="file-input" hidden accept="image/*">
+            </div>
+            <div id="mask-zone" class="drop-zone">
+                <div class="icon">🔍</div>
+                <p>Select Truth <strong>Mask</strong> <span>(Optional for Score)</span></p>
+                <input type="file" id="mask-input" hidden accept="image/*">
+            </div>
+        </section>
+
+        <div id="results" class="hidden">
+            <div class="section-header">
+                <span>📸</span> Before & After Processing
+            </div>
+            
+            <div class="processing-grid">
+                <div class="image-box">
+                    <span class="image-title">Original Image</span>
+                    <div class="img-wrapper">
+                        <img id="img-original" src="" alt="Original">
+                    </div>
+                </div>
+                <div class="image-box">
+                    <span class="image-title">Color Mask</span>
+                    <div class="img-wrapper">
+                        <img id="img-mask" src="" alt="Mask">
+                    </div>
+                </div>
+                <div class="image-box">
+                    <span class="image-title">Overlay Blend</span>
+                    <div class="img-wrapper">
+                        <img id="img-overlay" src="" alt="Overlay">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <span>📊</span> Detected Class Coverage
+            </div>
+            <div id="stats-container" class="coverage-list">
+                <!-- Progress bars will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loader-overlay" class="hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('file-input');
+        const maskInput = document.getElementById('mask-input');
+        const dropZone = document.getElementById('drop-zone');
+        const maskZone = document.getElementById('mask-zone');
+        const results = document.getElementById('results');
+        const loader = document.getElementById('loader-overlay');
+
+        let selectedImage = null;
+        let selectedMask = null;
+
+        dropZone.onclick = () => fileInput.click();
+        maskZone.onclick = () => maskInput.click();
+        
+        fileInput.onchange = (e) => { selectedImage = e.target.files[0]; runInference(); };
+        maskInput.onchange = (e) => { selectedMask = e.target.files[0]; runInference(); };
+
+        async function runInference() {
+            if (!selectedImage) return;
+            
+            results.classList.remove('hidden');
+            loader.classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('image', selectedImage);
+            if (selectedMask) formData.append('mask', selectedMask);
+
+            try {
+                const resp = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await resp.json();
+                
+                document.getElementById('img-original').src = 'data:image/png;base64,' + data.original;
+                document.getElementById('img-mask').src = 'data:image/png;base64,' + data.mask;
+                document.getElementById('img-overlay').src = 'data:image/png;base64,' + data.overlay;
+                
+                renderStats(data.stats);
+            } catch (err) {
+                console.error(err);
+                alert("Inference failed. Check console for details.");
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        function renderStats(stats) {
+            const container = document.getElementById('stats-container');
+            container.innerHTML = '';
+            
+            stats.sort((a,b) => b.percentage - a.percentage).forEach(item => {
+                const percentage = (item.percentage * 100).toFixed(1);
+                const rgb = `rgb(${item.color.join(',')})`;
+                
+                const itemHtml = `
+                    <div class="stat-item">
+                        <div class="stat-info">
+                            <div class="stat-name">
+                                <span class="color-dot" style="background-color: ${rgb}"></span>
+                                ${item.name}
+                            </div>
+                            <span class="stat-value">${percentage}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%; background-color: ${rgb}"></div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', itemHtml);
+            });
+        }
+    </script>
+</body>
+</html>
